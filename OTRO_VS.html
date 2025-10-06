@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Dashboard – Gemelo Digital (Final, Partículas)</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --bg-0:#030615; --bg-1:#071025; --panel:#071226;
+  --muted:#98a9bf; --text:#e9f2ff;
+  --accentA:#ef4444; --accentB:#fbbf24; --accentC:#22c55e;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,var(--bg-0),var(--bg-1));color:var(--text);-webkit-font-smoothing:antialiased}
+.container{max-width:1400px;margin:20px auto;padding:20px;position:relative;z-index:6}
+
+/* Header */
+.header{background:linear-gradient(90deg, rgba(59,130,246,0.06), rgba(34,197,94,0.03));padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,0.03)}
+.header h1{margin:0;font-size:1.8rem}
+.header p{margin:2px 0 0;color:var(--muted);font-size:0.98rem}
+
+/* Tabs */
+.tabs{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.tab{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:9px 14px;border-radius:10px;color:var(--muted);cursor:pointer;font-weight:700;transition:all 0.3s ease}
+.tab.active{background:linear-gradient(90deg,var(--accentC),var(--accentA));color:#02121a;border-color:transparent;box-shadow:0 8px 30px rgba(2,6,23,0.45)}
+.tab:hover{transform:translateY(-2px);transition:all .14s}
+
+/* Layout & cards */
+.grid-2{display:grid;grid-template-columns:1fr 420px;gap:18px}
+@media(max-width:1000px){.grid-2{grid-template-columns:1fr}}
+.card{background:var(--panel);border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.02);box-shadow:0 10px 30px rgba(2,6,23,0.45);transition:all 0.3s ease}
+.kpi-row{display:flex;gap:12px;flex-wrap:wrap}
+.kpi{flex:1;min-width:200px;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border:1px solid rgba(255,255,255,0.02);transition:all 0.3s ease}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(2,6,23,0.3)}
+.kpi .label{color:var(--muted);font-size:.95rem}
+.kpi .value{font-size:1.9rem;font-weight:900;margin-top:8px}
+.small{font-size:.95rem;color:var(--muted)}
+.canvas-wrap{background:linear-gradient(180deg, rgba(2,6,23,0.45), rgba(3,8,18,0.30));padding:12px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+
+/* tab-content fade-slide */
+.tab-content{display:none;opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .45s ease}
+.tab-content.active{display:block;opacity:1;transform:translateY(0)}
+
+/* canvas sizing */
+canvas{width:100% !important;border-radius:8px}
+#radarMain{height:550px !important}
+#chartPerdidas_adv{height:360px !important;max-width:640px}
+#chartRentabilidad_adv{height:420px !important}
+/* >>> AJUSTE DE ALTURA AQUÍ <<< */
+#chartOEE_3y{height:420px !important} 
+
+/* export & floating nav */
+.export-btn{position:fixed;right:22px;top:110px;z-index:90;background:linear-gradient(90deg,var(--accentC),var(--accentB));color:#001428;border:none;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:800;box-shadow:0 12px 36px rgba(2,6,23,0.45);transition:all 0.3s ease}
+.export-btn:hover{transform:translateY(-3px) scale(1.05);box-shadow:0 16px 40px rgba(2,6,23,0.6)}
+.floating-nav{position:fixed;right:22px;bottom:22px;z-index:90;display:flex;flex-direction:column;gap:10px}
+.floating-nav button{background:linear-gradient(90deg,#071224,#0b1620);border:1px solid rgba(255,255,255,0.03);color:var(--text);padding:10px;border-radius:12px;cursor:pointer;box-shadow:0 10px 26px rgba(2,6,23,0.45);transition:all 0.3s ease}
+.floating-nav button:hover{transform:translateY(-4px);box-shadow:0 14px 32px rgba(2,6,23,0.6)}
+
+/* Particles canvas - full screen behind content */
+#particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* card hover subtle */
+.card:hover{transform:translateY(-6px);transition:all .28s ease;box-shadow:0 24px 60px rgba(2,6,23,0.55)}
+</style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <div class="container" style="position:relative;z-index:6;">
+    <div class="header">
+      <h1>🏭 Dashboard de Eficiencia – Gemelo Digital (Final)</h1>
+      <p>Análisis integral de desempeño, retorno financiero y proyección operativa.</p>
+
+      <div class="tabs" style="margin-top:14px">
+        <button class="tab active" data-tab="tab-resumen">📊 Resumen</button>
+        <button class="tab" data-tab="tab-comparativa">📈 Comparativa</button>
+        <button class="tab" data-tab="tab-simulacion">🎯 Simulación</button>
+        <button class="tab" data-tab="tab-roi">💰 ROI</button>
+        <button class="tab" data-tab="tab-analisis">🧠 Análisis Avanzado</button>
+      </div>
+    </div>
+
+    <button id="exportBtn" class="export-btn" title="Exportar PDF (pestaña activa)">📤 Exportar a PDF</button>
+
+    <div style="margin-top:18px;">
+      <div id="tab-resumen" class="tab-content active">
+        <div class="grid-2">
+          <div>
+            <div class="card">
+              <div class="kpi-row">
+                <div class="kpi">
+                  <div class="label">A – Línea base (+20% mantenimiento)</div>
+                  <div class="value" id="A_oee">--%</div>
+                  <div class="small" id="A_sub">ROI: -- | Payback: --</div>
+                </div>
+                <div class="kpi">
+                  <div class="label">B – IoT Parcial</div>
+                  <div class="value" id="B_oee">--%</div>
+                  <div class="small" id="B_sub">ROI: -- | Payback: --</div>
+                </div>
+                <div class="kpi">
+                  <div class="label">C+ – Gemelo Digital (Optimizado)</div>
+                  <div class="value" id="C_oee">--%</div>
+                  <div class="small" id="C_sub">ROI: -- | Payback: --</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:16px">
+              <h3 class="small" style="margin-bottom:12px">📊 Radar operativo (métricas normalizadas 0-100)</h3>
+              <div class="canvas-wrap"><canvas id="radarMain"></canvas></div>
+              <div style="margin-top:16px;padding:12px;background:rgba(255,255,255,0.02);border-radius:8px;border:1px solid rgba(255,255,255,0.03)">
+                <p class="small" style="margin:0;line-height:1.6">
+                  <strong style="color:#e2e8f0">Interpretación:</strong> Valores más altos = mejor desempeño. 
+                  Las métricas están normalizadas: OEE directo, paros/defectos invertidos (menos = mejor), ahorro y ROI escalados.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="small">📌 KPIs financieros (C+ destacado)</h3>
+            <div style="margin-top:12px">
+              <div class="small">Beneficio neto anual (C+)</div>
+              <div class="value" id="C_beneficio">$--</div>
+              <div class="small" style="margin-top:10px">Ahorro anual (C+)</div>
+              <div class="value" id="C_ahorro">$--</div>
+              <div class="small" style="margin-top:10px">Costo total (C+)</div>
+              <div class="value" id="C_coste">$--</div>
+            </div>
+
+            <div class="reco" style="margin-top:14px">
+              <strong>Resumen ejecutivo</strong>
+              <p class="small" id="resumenText">Cargando...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-comparativa" class="tab-content" style="margin-top:18px">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="small">📈 Comparativa OEE</h3>
+            <div class="canvas-wrap"><canvas id="chartOEE"></canvas></div>
+          </div>
+          <div class="card">
+            <h3 class="small">💹 Comparativa ROI</h3>
+            <div class="canvas-wrap"><canvas id="chartROI"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-simulacion" class="tab-content" style="margin-top:18px">
+        <div class="card">
+          <h3 class="small">🎯 Simulación</h3>
+          <div style="margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.02)">
+            <iframe src="GEMELO4.html" style="width:100%;height:520px;border:0;background:#071223"></iframe>
+          </div>
+          <p class="small" style="margin-top:8px;color:var(--muted)">Gemelo Digital: Simulación en tiempo real de alternativas A, B y C+.</p>
+        </div>
+      </div>
+
+      <div id="tab-roi" class="tab-content" style="margin-top:18px">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="small">📈 ROI vs Payback</h3>
+            <div class="canvas-wrap"><canvas id="chartROI_payback"></canvas></div>
+          </div>
+          <div class="card">
+            <h3 class="small">💰 Beneficio vs Costo</h3>
+            <div class="canvas-wrap"><canvas id="chartBeneficio"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-analisis" class="tab-content" style="margin-top:18px">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="small">⚙️ Pérdidas operativas</h3>
+            <div class="canvas-wrap"><canvas id="chartPerdidas_adv"></canvas></div>
+          </div>
+          <div class="card">
+            <h3 class="small">📊 Rentabilidad acumulada (ROI + Beneficio)</h3>
+            <div class="canvas-wrap"><canvas id="chartRentabilidad_adv"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h3 class="small">📈 Proyección OEE (3 años)</h3>
+          <div class="canvas-wrap"><canvas id="chartOEE_3y"></canvas></div>
+        </div>
+
+        <div class="card reco" style="margin-top:18px">
+          <h3 class="small">🔄 Interpretación</h3>
+          <p class="small" id="analisisText">Cargando análisis...</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="floating-nav" role="navigation" aria-label="Navegación rápida">
+    <button data-target="tab-resumen">Resumen</button>
+    <button data-target="tab-comparativa">Comparativa</button>
+    <button data-target="tab-analisis">Análisis</button>
+  </div>
+
+<script>
+/* ================= PARTICLES (galaxia industrial, subtle) ================= */
+(function initParticles(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let w = canvas.width = innerWidth;
+  let h = canvas.height = innerHeight;
+  const DPR = Math.max(1, window.devicePixelRatio || 1);
+  canvas.width = w * DPR;
+  canvas.height = h * DPR;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(DPR, DPR);
+
+  const particles = [];
+  const COUNT = Math.round((w*h)/75000); // density
+  for(let i=0;i<COUNT;i++){
+    particles.push({
+      x: Math.random()*w,
+      y: Math.random()*h,
+      vx: (Math.random()-0.5)*0.25,
+      vy: (Math.random()-0.5)*0.25,
+      r: 0.6 + Math.random()*1.6,
+      hue: 200 + Math.random()*120,
+      alpha: 0.06 + Math.random()*0.12
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    // soft radial glow center
+    const g = ctx.createLinearGradient(0,0, w, h);
+    g.addColorStop(0, 'rgba(8,14,28,0.14)');
+    g.addColorStop(1, 'rgba(3,6,12,0.18)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,w,h);
+
+    for(const p of particles){
+      ctx.beginPath();
+      const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r*6);
+      grd.addColorStop(0, `rgba(180,220,255,${p.alpha})`);
+      grd.addColorStop(1, `rgba(180,220,255,0)`);
+      ctx.fillStyle = grd;
+      ctx.arc(p.x, p.y, p.r*3, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  function step(){
+    for(const p of particles){
+      p.x += p.vx;
+      p.y += p.vy;
+      if(p.x < -20) p.x = w + 20;
+      if(p.x > w + 20) p.x = -20;
+      if(p.y < -20) p.y = h + 20;
+      if(p.y > h + 20) p.y = -20;
+    }
+    draw();
+    requestAnimationFrame(step);
+  }
+  step();
+
+  window.addEventListener('resize', ()=>{
+    w = canvas.width = innerWidth;
+    h = canvas.height = innerHeight;
+    canvas.width = w * DPR;
+    canvas.height = h * DPR;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.scale(DPR,DPR);
+  });
+})();
+/* ================= end particles ================= */
+
+/* ================= Embedded data: try to fetch resultados.json, fallback to built-in ================= */
+async function loadData(){
+  console.log('Intentando cargar resultados_GEMELITO_CPLUS_v4.json...');
+  try{
+    const resp = await fetch('./resultados_GEMELITO_CPLUS_v4.json', {cache:'no-store'});
+    console.log('Respuesta fetch:', resp.status, resp.ok);
+    
+    if(!resp.ok) throw new Error('no json');
+    const arr = await resp.json();
+    console.log('JSON cargado:', arr);
+
+    // Detectar estructura tipo array
+    if(Array.isArray(arr)){
+      const map = {};
+      for(const obj of arr){
+        if(obj.Escenario.includes('A')) map.A = obj;
+        else if(obj.Escenario.includes('B')) map.B = obj;
+        else if(obj.Escenario.includes('C')) map.C = obj;
+      }
+      console.log('Mapa de escenarios:', map);
+
+      // Adaptar nombres de campos al formato interno esperado
+      const fix = (o)=>({
+        Escenario: o["Escenario"],
+        OEE: parseFloat(o["OEE estimado"]) || 0,
+        CosteParos: o["Coste por paros (USD/año)"] || 0,
+        CosteDefectos: o["Coste por defectos (USD/año)"] || 0,
+        AhorroTotal: o["Ahorro total (USD/año)"] || 0,
+        CosteTotal: o["Costo total (USD/año)"] || 0,
+        Beneficio: o["Beneficio neto (USD/año)"] || 0,
+        ROI: parseFloat(o["ROI (%)"]) || 0,
+        Payback: (o["Payback (años)"] === "No aplica") ? null : parseFloat(o["Payback (años)"]) || null
+      });
+
+      const result = {A: fix(map.A), B: fix(map.B), C: fix(map.C)};
+      console.log('Datos procesados:', result);
+      return result;
+    }
+
+    return arr;
+  }catch(e){
+    console.warn("Error al leer resultados.json, usando valores de respaldo", e);
+    console.log('Asegúrate de que resultados.json esté en la misma carpeta que este HTML');
+    return {
+      A:{Escenario:'A',OEE:65,CosteParos:900000,CosteDefectos:240000,AhorroTotal:300000,CosteTotal:2300000,Beneficio:-2000000,ROI:-87,Payback:null},
+      B:{Escenario:'B',OEE:78,CosteParos:600000,CosteDefectos:120000,AhorroTotal:720000,CosteTotal:400000,Beneficio:320000,ROI:80,Payback:3.1},
+      C:{Escenario:'C+',OEE:90,CosteParos:240000,CosteDefectos:60000,AhorroTotal:1240000,CosteTotal:510000,Beneficio:730000,ROI:143,Payback:1.8}
+    };
+  }
+}
+/* ================= Helpers ================= */
+const fmtMoney = v => (v===null||v===undefined)?'-':('$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:0})+' USD');
+const fmtPercent = v => (v===null||v===undefined)?'-':(Number(v).toFixed(1)+'%');
+const fmtYears = v => (v===null||v===undefined)?'No aplica':(Number(v).toFixed(1)+' años');
+
+/* ================= Tabs and charts (lazy-init safe, no flicker) ================= */
+let DATA_GLOBAL = null;
+const CHARTS = {};
+const INIT = {};
+
+document.addEventListener('DOMContentLoaded', async ()=>{
+  console.log('Cargando datos...');
+  DATA_GLOBAL = await loadData();
+  console.log('Datos cargados:', DATA_GLOBAL);
+
+  // populate KPI quick values
+  const {A,B,C} = DATA_GLOBAL;
+  
+  if(!A || !B || !C) {
+    console.error('Error: Datos incompletos', {A,B,C});
+    alert('Error al cargar datos. Verifica que resultados.json esté en la misma carpeta.');
+    return;
+  }
+  
+  document.getElementById('A_oee').textContent = fmtPercent(A.OEE);
+  document.getElementById('B_oee').textContent = fmtPercent(B.OEE);
+  document.getElementById('C_oee').textContent = fmtPercent(C.OEE);
+  document.getElementById('A_sub').textContent = `ROI: ${fmtPercent(A.ROI)} | Payback: ${A.Payback?fmtYears(A.Payback):'No aplica'}`;
+  document.getElementById('B_sub').textContent = `ROI: ${fmtPercent(B.ROI)} | Payback: ${B.Payback?fmtYears(B.Payback):'No aplica'}`;
+  document.getElementById('C_sub').textContent = `ROI: ${fmtPercent(C.ROI)} | Payback: ${C.Payback?fmtYears(C.Payback):'No aplica'}`;
+
+  document.getElementById('C_beneficio').textContent = fmtMoney(C.Beneficio);
+  document.getElementById('C_ahorro').textContent = fmtMoney(C.AhorroTotal);
+  document.getElementById('C_coste').textContent = fmtMoney(C.CosteTotal);
+
+  document.getElementById('resumenText').innerHTML = `<strong>C+:</strong> Gemelo Digital optimizado ofrece mayor ROI y beneficio; recomendado por fases. ROI: <strong>${fmtPercent(C.ROI)}</strong>.`;
+
+  setupTabs();
+  // initial tab
+  activateTab('tab-resumen', true);
+});
+
+/* Tab mechanics */
+function setupTabs(){
+  document.querySelectorAll('.tab').forEach(b=>{
+    b.addEventListener('click', ()=> activateTab(b.dataset.tab));
+  });
+  document.querySelectorAll('.floating-nav button').forEach(b=>{
+    b.addEventListener('click', ()=> activateTab(b.dataset.target));
+  });
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const current = document.querySelector('.tab.active').dataset.tab;
+    const section = document.getElementById(current);
+    // export active section
+    exportSectionToPDF(section);
+  });
+}
+
+function activateTab(tabId, force=false){
+  // top tabs active
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  const topBtn = Array.from(document.querySelectorAll('.tab')).find(x=>x.dataset.tab===tabId);
+  if(topBtn) topBtn.classList.add('active');
+
+  // hide non-targets (immediately)
+  document.querySelectorAll('.tab-content').forEach(tc=>{
+    if(tc.id !== tabId){
+      tc.classList.remove('active');
+      tc.style.display = 'none';
+    }
+  });
+  // reveal target
+  const target = document.getElementById(tabId);
+  if(!target) return;
+  target.style.display = 'block';
+  requestAnimationFrame(()=> target.classList.add('active'));
+
+  // lazy init charts
+  if(tabId==='tab-resumen' && (!INIT.radar || force)) { createRadar(); INIT.radar = true; }
+  if(tabId==='tab-comparativa' && (!INIT.comparativa || force)) { createComparativa(); INIT.comparativa = true; }
+  if(tabId==='tab-roi' && (!INIT.roi || force)) { createROI(); INIT.roi = true; }
+  if(tabId==='tab-analisis' && (!INIT.analisis || force)) { createAnalisis(); INIT.analisis = true; }
+}
+
+/* Chart creation functions (clean, crisp) */
+
+function createRadar(){
+  if(CHARTS.radar) { CHARTS.radar.resize(); return; }
+  const ctx = document.getElementById('radarMain').getContext('2d');
+  const {A,B,C} = DATA_GLOBAL;
+  
+  // Normalizar OEE (ya está en porcentaje 0-100)
+  // Invertir paros: menos paros = mejor (normalizar a escala 0-100)
+  const maxParos = Math.max(A.CosteParos, B.CosteParos, C.CosteParos);
+  const normParos = (val) => Math.round(100 - (val/maxParos)*100);
+  
+  // Invertir defectos: menos defectos = mejor
+  const maxDef = Math.max(A.CosteDefectos, B.CosteDefectos, C.CosteDefectos);
+  const normDef = (val) => Math.round(100 - (val/maxDef)*100);
+  
+  // Normalizar ahorro: más ahorro = mejor
+  const maxAhorro = Math.max(A.AhorroTotal, B.AhorroTotal, C.AhorroTotal);
+  const normAhorro = (val) => Math.round((val/maxAhorro)*100);
+  
+  // ROI normalizado (escalar a 0-100, donde C+ es referencia)
+  const maxROI = Math.max(Math.abs(A.ROI), Math.abs(B.ROI), Math.abs(C.ROI));
+  const normROI = (val) => Math.max(0, Math.round(((val + Math.abs(A.ROI))/maxROI)*50));
+
+  const dA = [A.OEE, normParos(A.CosteParos), normDef(A.CosteDefectos), normAhorro(A.AhorroTotal), normROI(A.ROI)];
+  const dB = [B.OEE, normParos(B.CosteParos), normDef(B.CosteDefectos), normAhorro(B.AhorroTotal), normROI(B.ROI)];
+  const dC = [C.OEE, normParos(C.CosteParos), normDef(C.CosteDefectos), normAhorro(C.AhorroTotal), normROI(C.ROI)];
+
+  CHARTS.radar = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels:['OEE\n(Eficiencia)','Control de\nParos','Control de\nDefectos','Nivel de\nAhorro','Retorno\nInversión'],
+      datasets:[
+        {label:'A - Línea base',data:dA,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,0.18)',pointBackgroundColor:'#ef4444',borderWidth:3,pointRadius:5,pointHoverRadius:7},
+        {label:'B - IoT Parcial',data:dB,borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,0.18)',pointBackgroundColor:'#fbbf24',borderWidth:3,pointRadius:5,pointHoverRadius:7},
+        {label:'C+ - Gemelo Digital',data:dC,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,0.22)',pointBackgroundColor:'#22c55e',borderWidth:3,pointRadius:5,pointHoverRadius:7}
+      ]
+    },
+    options:{
+      elements:{line:{tension:0.2}},
+      scales:{r:{
+        beginAtZero:true,
+        max:100,
+        min:0,
+        ticks:{
+          stepSize:20,
+          color:'#94a3b8',
+          backdropColor:'transparent',
+          font:{size:11}
+        },
+        grid:{color:'rgba(148,163,184,0.15)',lineWidth:1.5},
+        angleLines:{color:'rgba(148,163,184,0.15)',lineWidth:1.5},
+        pointLabels:{
+          color:'#e2e8f0',
+          font:{size:12,weight:'600'},
+          padding:12
+        }
+      }},
+      plugins:{
+        legend:{
+          position:'bottom',
+          labels:{
+            color:'#cbd5e1',
+            font:{size:13,weight:'600'},
+            padding:15,
+            usePointStyle:true,
+            pointStyle:'circle'
+          }
+        },
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          displayColors:true,
+          callbacks:{
+            label: function(context) {
+              return context.dataset.label + ': ' + Math.round(context.parsed.r) + '/100';
+            }
+          }
+        }
+      },
+      animation:{duration:1400,easing:'easeOutCubic'},
+      maintainAspectRatio:false
+    }
+  });
+}
+
+function createComparativa(){
+  if(CHARTS.oee) { CHARTS.oee.resize(); return; }
+  const {A,B,C} = DATA_GLOBAL;
+
+  const ctxO = document.getElementById('chartOEE').getContext('2d');
+  CHARTS.oee = new Chart(ctxO, {
+    type:'bar',
+    data:{ 
+      labels:['Línea Base (A)','IoT Parcial (B)','Gemelo Digital (C+)'], 
+      datasets:[{ 
+        label:'OEE (%)', 
+        data:[A.OEE,B.OEE,C.OEE], 
+        backgroundColor:['rgba(239,68,68,0.85)','rgba(251,191,36,0.85)','rgba(34,197,94,0.85)'],
+        borderColor:['#ef4444','#fbbf24','#22c55e'],
+        borderWidth:2,
+        borderRadius:8,
+        barThickness:80
+      }]
+    },
+    options:{ 
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          callbacks:{
+            label: function(context) {
+              return 'OEE: ' + context.parsed.y.toFixed(1) + '%';
+            }
+          }
+        }
+      }, 
+      scales:{
+        y:{
+          beginAtZero:true,
+          max:100,
+          ticks:{
+            color:'#94a3b8',
+            font:{size:12},
+            callback: function(value) {
+              return value + '%';
+            }
+          },
+          grid:{color:'rgba(148,163,184,0.1)'}
+        },
+        x:{
+          ticks:{color:'#cbd5e1',font:{size:12,weight:'600'}},
+          grid:{display:false}
+        }
+      }, 
+      animation:{duration:1000,easing:'easeOutQuart'}
+    }
+  });
+
+  const ctxR = document.getElementById('chartROI').getContext('2d');
+  CHARTS.roi = new Chart(ctxR, {
+    type:'bar',
+    data:{ 
+      labels:['Línea Base (A)','IoT Parcial (B)','Gemelo Digital (C+)'], 
+      datasets:[{ 
+        label:'ROI (%)', 
+        data:[A.ROI,B.ROI,C.ROI], 
+        backgroundColor:['rgba(239,68,68,0.85)','rgba(251,191,36,0.85)','rgba(34,197,94,0.85)'],
+        borderColor:['#ef4444','#fbbf24','#22c55e'],
+        borderWidth:2,
+        borderRadius:8,
+        barThickness:80
+      }]
+    },
+    options:{ 
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          callbacks:{
+            label: function(context) {
+              return 'ROI: ' + context.parsed.y.toFixed(1) + '%';
+            }
+          }
+        }
+      }, 
+      scales:{
+        y:{
+          ticks:{
+            color:'#94a3b8',
+            font:{size:12},
+            callback: function(value) {
+              return value + '%';
+            }
+          },
+          grid:{color:'rgba(148,163,184,0.1)'}
+        },
+        x:{
+          ticks:{color:'#cbd5e1',font:{size:12,weight:'600'}},
+          grid:{display:false}
+        }
+      }, 
+      animation:{duration:1000,easing:'easeOutQuart'}
+    }
+  });
+}
+
+function createROI(){
+  if(CHARTS.roi_scatter) { CHARTS.roi_scatter.resize(); return; }
+  const {A,B,C} = DATA_GLOBAL;
+  const ctx = document.getElementById('chartROI_payback').getContext('2d');
+  CHARTS.roi_scatter = new Chart(ctx, {
+    type:'scatter',
+    data:{ datasets:[
+      { 
+        label:'Línea Base (A)', 
+        data:[{x:A.Payback||0,y:A.ROI||0}], 
+        backgroundColor:'#ef4444', 
+        borderColor:'#ef4444',
+        pointRadius:10,
+        pointHoverRadius:12,
+        pointStyle:'circle'
+      },
+      { 
+        label:'IoT Parcial (B)', 
+        data:[{x:B.Payback||0,y:B.ROI||0}], 
+        backgroundColor:'#fbbf24', 
+        borderColor:'#fbbf24',
+        pointRadius:10,
+        pointHoverRadius:12,
+        pointStyle:'circle'
+      },
+      { 
+        label:'Gemelo Digital (C+)', 
+        data:[{x:C.Payback||0,y:C.ROI||0}], 
+        backgroundColor:'#22c55e', 
+        borderColor:'#22c55e',
+        pointRadius:12,
+        pointHoverRadius:14,
+        pointStyle:'star'
+      }
+    ]},
+    options:{ 
+      scales:{ 
+        x:{ 
+          title:{display:true,text:'Payback (años)',color:'#cbd5e1',font:{size:13,weight:'600'}}, 
+          ticks:{color:'#94a3b8',font:{size:11}},
+          grid:{color:'rgba(148,163,184,0.1)'},
+          beginAtZero:true
+        }, 
+        y:{ 
+          title:{display:true,text:'ROI (%)',color:'#cbd5e1',font:{size:13,weight:'600'}}, 
+          ticks:{
+            color:'#94a3b8',
+            font:{size:11},
+            callback: function(value) {
+              return value + '%';
+            }
+          },
+          grid:{color:'rgba(148,163,184,0.1)'}
+        } 
+      }, 
+      plugins:{
+        legend:{
+          labels:{
+            color:'#cbd5e1',
+            font:{size:12,weight:'600'},
+            padding:12,
+            usePointStyle:true
+          }
+        },
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          callbacks:{
+            label: function(context) {
+              return context.dataset.label + ': ROI ' + context.parsed.y.toFixed(1) + '%, Payback ' + context.parsed.x.toFixed(1) + ' años';
+            }
+          }
+        }
+      }, 
+      animation:{duration:1100,easing:'easeOutQuart'}
+    }
+  });
+
+  const ctx2 = document.getElementById('chartBeneficio').getContext('2d');
+  CHARTS.benef = new Chart(ctx2, {
+    type:'bar',
+    data:{ 
+      labels:['Línea Base (A)','IoT Parcial (B)','Gemelo Digital (C+)'], 
+      datasets:[
+        { 
+          label:'Beneficio neto (USD/año)', 
+          data:[A.Beneficio,B.Beneficio,C.Beneficio], 
+          backgroundColor:['rgba(239,68,68,0.85)','rgba(251,191,36,0.85)','rgba(34,197,94,0.85)'],
+          borderColor:['#ef4444','#fbbf24','#22c55e'],
+          borderWidth:2,
+          borderRadius:6
+        },
+        { 
+          label:'Costo total (USD/año)', 
+          data:[A.CosteTotal,B.CosteTotal,C.CosteTotal], 
+          backgroundColor:['rgba(239,68,68,0.25)','rgba(251,191,36,0.25)','rgba(34,197,94,0.25)'],
+          borderColor:['rgba(239,68,68,0.5)','rgba(251,191,36,0.5)','rgba(34,197,94,0.5)'],
+          borderWidth:2,
+          borderRadius:6
+        }
+      ]
+    },
+    options:{ 
+      plugins:{
+        legend:{
+          labels:{
+            color:'#cbd5e1',
+            font:{size:12,weight:'600'},
+            padding:12
+          }
+        },
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          callbacks:{
+            label: function(context) {
+              // SINTAXIS CORREGIDA
+              return context.dataset.label + ': $' + context.parsed.y.toLocaleString('en-US') + ' USD';
+            }
+          }
+        }
+      }, 
+      scales:{
+        y:{
+          ticks:{
+            color:'#94a3b8',
+            font:{size:11},
+            callback: function(value) {
+              return '$' + (value/1000).toFixed(0) + 'K';
+            }
+          },
+          grid:{color:'rgba(148,163,184,0.1)'}
+        },
+        x:{
+          ticks:{color:'#cbd5e1',font:{size:12,weight:'600'}},
+          grid:{display:false}
+        }
+      }, 
+      animation:{duration:1100,easing:'easeOutQuart'}
+    }
+  });
+}
+
+function createAnalisis(){
+  if(CHARTS.perd) { CHARTS.perd.resize(); return; }
+  const {A,B,C} = DATA_GLOBAL;
+  
+  const totalParosA = A.CosteParos;
+  const totalDefA = A.CosteDefectos;
+  const totalParosB = B.CosteParos;
+  const totalDefB = B.CosteDefectos;
+  const totalParosC = C.CosteParos;
+  const totalDefC = C.CosteDefectos;
+
+  const ctxP = document.getElementById('chartPerdidas_adv').getContext('2d');
+  CHARTS.perd = new Chart(ctxP, {
+    type:'bar',
+    data:{ 
+      labels:['Línea Base (A)','IoT Parcial (B)','Gemelo Digital (C+)'], 
+      datasets:[
+        { 
+          label:'Pérdidas por Paros', 
+          data:[totalParosA, totalParosB, totalParosC], 
+          backgroundColor:'rgba(239,68,68,0.85)',
+          borderColor:'#ef4444',
+          borderWidth:2,
+          borderRadius:6
+        },
+        { 
+          label:'Pérdidas por Defectos', 
+          data:[totalDefA, totalDefB, totalDefC], 
+          backgroundColor:'rgba(251,191,36,0.85)',
+          borderColor:'#fbbf24',
+          borderWidth:2,
+          borderRadius:6
+        }
+      ]
+    },
+    options:{ 
+      indexAxis: 'y',
+      plugins:{
+        legend:{
+          position:'bottom',
+          labels:{
+            color:'#cbd5e1',
+            font:{size:12,weight:'600'},
+            padding:12,
+            usePointStyle:true
+          }
+        },
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          callbacks:{
+            label: function(context) {
+              // SINTAXIS CORREGIDA
+              return context.dataset.label + ': $' + context.parsed.x.toLocaleString('en-US') + ' USD';
+            }
+          }
+        }
+      }, 
+      scales:{
+        x:{
+          stacked:true,
+          ticks:{
+            color:'#94a3b8',
+            font:{size:11},
+            callback: function(value) {
+              return '$' + (value/1000).toFixed(0) + 'K';
+            }
+          },
+          grid:{color:'rgba(148,163,184,0.1)'}
+        },
+        y:{
+          stacked:true,
+          ticks:{color:'#cbd5e1',font:{size:12,weight:'600'}},
+          grid:{display:false}
+        }
+      },
+      animation:{duration:1100,easing:'easeOutQuart'}
+    }
+  });
+
+  const ctxR = document.getElementById('chartRentabilidad_adv').getContext('2d');
+  CHARTS.rent = new Chart(ctxR, {
+    type:'line',
+    data:{ 
+      labels:['Línea Base (A)','IoT Parcial (B)','Gemelo Digital (C+)'], 
+      datasets:[
+        { 
+          label:'ROI (%)', 
+          data:[A.ROI, B.ROI, C.ROI], 
+          borderColor:'#3b82f6',
+          backgroundColor:'rgba(59,130,246,0.2)',
+          tension:0.4,
+          fill:true,
+          pointRadius:6,
+          pointHoverRadius:8,
+          pointBackgroundColor:'#3b82f6',
+          borderWidth:3,
+          yAxisID: 'y'
+        },
+        { 
+          label:'Beneficio (K USD)', 
+          data:[Math.round(A.Beneficio/1000), Math.round(B.Beneficio/1000), Math.round(C.Beneficio/1000)], 
+          borderColor:'#22c55e',
+          backgroundColor:'rgba(34,197,94,0.35)', 
+          tension:0.4,
+          fill:'origin', 
+          pointRadius:0, 
+          pointHoverRadius:0,
+          borderWidth:1, 
+          yAxisID: 'y1'
+        }
+      ]
+    },
+    options:{ 
+      plugins:{
+        legend:{
+          labels:{
+            color:'#cbd5e1',
+            font:{size:12,weight:'600'},
+            padding:12,
+            usePointStyle:true
+          }
+        },
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12
+        }
+      }, 
+      scales:{
+        x:{
+          ticks:{color:'#cbd5e1',font:{size:12,weight:'600'}},
+          grid:{display:false}
+        },
+        y:{ // Eje ROI (%)
+          type:'linear',
+          position:'left',
+          title:{display:true,text:'ROI (%)',color:'#3b82f6',font:{size:12,weight:'600'}},
+          min: -100, 
+          max: 200,  
+          ticks:{
+            color:'#3b82f6',
+            font:{size:11},
+            callback: function(value) {
+              return value + '%';
+            }
+          },
+          grid:{color:'rgba(59,130,246,0.2)', lineWidth: 1.5},
+          // >>> AJUSTE DE ESPACIADO AQUÍ <<<
+          padding: { left: 40 } 
+        },
+        y1:{ // Eje Beneficio (K USD)
+          type:'linear',
+          position:'right',
+          title:{display:true,text:'Beneficio (K USD)',color:'#22c55e',font:{size:12,weight:'600'}},
+          min: -3000, 
+          ticks:{
+            color:'#22c55e',
+            font:{size:11},
+            callback: function(value) {
+              return '$' + value + 'K';
+            }
+          },
+          grid:{display:false} 
+        }
+      }, 
+      animation:{duration:1200,easing:'easeOutQuart'}
+    }
+  });
+
+  const ctxO = document.getElementById('chartOEE_3y').getContext('2d');
+  CHARTS.proj = new Chart(ctxO, {
+    type:'line',
+    data:{ 
+      labels:['Año 1','Año 2','Año 3'], 
+      datasets:[
+        { 
+          label:'Línea Base (A)', 
+          data:[A.OEE, Math.min(100,A.OEE+1.5), Math.min(100,A.OEE+2.5)], 
+          borderColor:'#ef4444', 
+          backgroundColor:'rgba(239,68,68,0.1)',
+          tension:0, 
+          pointRadius:8, 
+          pointHoverRadius:10, 
+          fill:false, 
+          borderWidth:4 
+        },
+        { 
+          label:'IoT Parcial (B)', 
+          data:[B.OEE, Math.min(100,B.OEE+4), Math.min(100,B.OEE+7)], 
+          borderColor:'#fbbf24', 
+          backgroundColor:'rgba(251,191,36,0.1)',
+          tension:0, 
+          pointRadius:8, 
+          pointHoverRadius:10, 
+          fill:false, 
+          borderWidth:4 
+        },
+        { 
+          label:'Gemelo Digital (C+)', 
+          data:[C.OEE, Math.min(100,C.OEE+3), Math.min(100,C.OEE+5)], 
+          borderColor:'#22c55e', 
+          backgroundColor:'rgba(34,197,94,0.1)',
+          tension:0, 
+          pointRadius:9, 
+          pointHoverRadius:11,
+          fill:false, 
+          borderWidth:4 
+        }
+      ]
+    },
+    options:{ 
+      plugins:{
+        legend:{
+          labels:{
+            color:'#cbd5e1',
+            font:{size:12,weight:'600'},
+            padding:12,
+            usePointStyle:true
+          }
+        },
+        tooltip:{
+          backgroundColor:'rgba(15,23,42,0.95)',
+          titleColor:'#e2e8f0',
+          bodyColor:'#cbd5e1',
+          borderColor:'rgba(148,163,184,0.3)',
+          borderWidth:1,
+          padding:12,
+          callbacks:{
+            label: function(context) {
+              return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
+            }
+          }
+        }
+      }, 
+      scales:{ 
+        y:{ 
+          beginAtZero:false, 
+          min: 60, 
+          max: 100,
+          ticks:{
+            stepSize: 5, 
+            color:'#94a3b8',
+            font:{size:11},
+            callback: function(value) {
+              return value + '%';
+            }
+          },
+          grid:{color:'rgba(148,163,184,0.1)'}
+        },
+        x:{
+          ticks:{color:'#cbd5e1',font:{size:12,weight:'600'}},
+          grid:{display:false}
+        }
+      }, 
+      animation:{duration:1200,easing:'easeOutQuart'}
+    }
+  });
+
+  document.getElementById('analisisText').innerHTML = `
+    <strong>Conclusión Ejecutiva:</strong><br><br>
+    El escenario <strong style="color:#22c55e">C+ (Gemelo Digital)</strong> presenta la mejor combinación estratégica:<br>
+    • <strong>ROI:</strong> ${fmtPercent(C.ROI)} (vs. ${fmtPercent(B.ROI)} de IoT parcial)<br>
+    • <strong>Beneficio neto anual:</strong> ${fmtMoney(C.Beneficio)}<br>
+    • <strong>Recuperación de inversión:</strong> ${fmtYears(C.Payback)}<br>
+    • <strong>OEE alcanzado:</strong> ${fmtPercent(C.OEE)}<br><br>
+    <strong>Reducción de pérdidas vs. línea base:</strong><br>
+    • Paros: ${fmtMoney(A.CosteParos - C.CosteParos)} menos/año (-${Math.round(((A.CosteParos - C.CosteParos)/A.CosteParos)*100)}%)<br>
+    • Defectos: ${fmtMoney(A.CosteDefectos - C.CosteDefectos)} menos/año (-${Math.round(((A.CosteDefectos - C.CosteDefectos)/A.CosteDefectos)*100)}%)<br><br>
+    <strong style="color:#22c55e">✓ Recomendación:</strong> Implementar C+ por fases, priorizando sensores críticos y analytics predictivos.
+  `;
+}
+
+async function exportSectionToPDF(sectionElement){
+  if(!sectionElement){ alert('Sección no encontrada'); return; }
+  try{
+    const oldW = sectionElement.style.width;
+    sectionElement.style.width = '1200px';
+    const canvas = await html2canvas(sectionElement, {scale:2, useCORS:true, backgroundColor:null});
+    sectionElement.style.width = oldW;
+    const img = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({orientation:'landscape', unit:'pt', format:[canvas.width, canvas.height]});
+    pdf.addImage(img, 'PNG', 0, 0, canvas.width, canvas.height);
+    pdf.save('Dashboard_GemeloDigital.pdf');
+  }catch(e){
+    console.error(e);
+    alert('Error al exportar PDF: ' + (e.message || e));
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gemelo — Optimizado (Comparativas y Pestañas)</title>
+<style>
+/* ----------------- Estilo optimizado (limpio y profesional) ----------------- */
+:root{
+  --bg:#071021; --accent:#0b5a8a; --muted:#98a9bf; --card:#0d1724;
+  --cnc:#3b82f6; --robot:#22c55e; --qual:#f59e0b; --piece:#34d399;
+  --text:#e6eef8;
+  --sensor-b: #ffc107; /* Amarillo para IoT Parcial */
+  --sensor-c: #22c55e; /* Verde para Gemelo Digital */
+  --health-ok: #34d399;
+  --health-warning: #ffc107;
+  --health-critical: #f97373;
+  --band-color: #1a2130;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#041024,#071223);font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:var(--text);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:12px auto;padding:12px;position:relative;z-index:6}
+.header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.title{font-weight:800;font-size:1.2rem}
+.small{font-size:13px;color:var(--muted)}
+.card{background:var(--card);padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 10px 30px rgba(2,6,23,0.45)}
+.sim{border-radius:10px;overflow:auto;height:78vh;border:1px solid rgba(255,255,255,0.04)}
+.controls{display:flex;gap:8px;align-items:center}
+button{padding:6px 10px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),#0f3e61);color:#fff;cursor:pointer}
+input[type=range]{width:160px}
+.legend{display:flex;gap:10px;align-items:center;margin-left:12px}
+.sw{width:14px;height:14px;border-radius:4px}
+.footer-note{font-size:12px;color:#bfe9ff;margin-top:6px}
+.small2{font-size:11px;color:#bcd}
+
+/* Tab Styles */
+#scenario-tabs{
+    display: flex;
+    margin-top: 10px;
+    border-bottom: 2px solid rgba(255,255,255,0.05);
+}
+.tab-button{
+    padding: 10px 20px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+    font-weight: 600;
+}
+.tab-button:hover {
+    color: var(--text);
+}
+.tab-button.active{
+    background: var(--card);
+    color: var(--text);
+    border-color: var(--accent);
+    border-radius: 8px 8px 0 0;
+}
+.tab-content { display: none; padding-top: 10px; }
+.tab-content.active { display: block; }
+
+/* Alert Box (Flotante y Arrastrable) */
+.alert-box {
+    position: absolute; 
+    top: 10px; 
+    right: 10px;
+    width: 320px; /* Ancho un poco mayor */
+    background: #0f172a;
+    border: 1px solid var(--health-ok);
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    z-index: 1000;
+    transition: border-color 0.3s;
+}
+.alert-box.b { border-color: var(--health-warning); }
+.alert-header {
+    padding: 8px 12px;
+    background: rgba(0,0,0,0.2);
+    cursor: move; /* Indica que es arrastrable */
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 7px 7px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.alert-content-body {
+    padding: 10px 12px;
+    font-size: 13px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+.alert-item { padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); }
+.alert-item:last-child { border-bottom: none; }
+
+/* Comparison Table Styles */
+.comparison-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 15px; }
+.comparison-table th, .comparison-table td { padding: 10px 12px; border: 1px solid rgba(255,255,255,0.05); text-align: right; }
+.comparison-table th { background: #1a2130; text-align: left; }
+.neg { color: #f97373; font-weight: bold; }
+.pos { color: #34d399; font-weight: bold; }
+
+/* SVG tweaks */
+.sim svg{width:100%;height:3400px;display:block}
+/* Clase de borde de salud para máquinas/robots */
+.health-border {
+    stroke-width: 3px;
+    stroke: var(--health-ok);
+    filter: drop-shadow(0 0 4px var(--health-ok));
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <div class="title">🏭 Gemelo — Simulación de Alternativas</div>
+      <div class="small">Selecciona una alternativa para ver su impacto en la simulación y los resultados financieros.</div>
+    </div>
+    <div class="controls card">
+      <div style="font-size: 12px; color: var(--muted);">Controles de Simulación:</div>
+      Vel visual: <input id="visualSpeed" type="range" min="60" max="480" step="10" value="240"> <span id="visVal">240x</span>
+      &nbsp; Spawn: <input id="spawnRate" type="range" min="0.1" max="3" step="0.1" value="1"> <span id="spawnVal">1x</span>
+      &nbsp; <button id="btnReset">Reiniciar</button>
+    </div>
+  </div>
+
+  <div id="dashboard" class="card" style="padding: 15px 15px 0 15px;">
+    <h3 style="margin: 0 0 10px 0;">📊 Análisis Comparativo de Alternativas</h3>
+    <div id="comparison-table-container">
+        </div>
+    
+    <div id="scenario-description" style="margin: 10px 0; padding: 10px; border-radius: 6px; background: rgba(11, 90, 138, 0.15);">
+        Selecciona una pestaña para ver la implementación clave de la alternativa.
+    </div>
+
+    <div id="scenario-tabs">
+        <button class="tab-button" data-scenario="A">Alternativa A (Base)</button>
+        <button class="tab-button" data-scenario="B">Alternativa B (IoT Parcial)</button>
+        <button class="tab-button" data-scenario="C">Alternativa C+ (Gemelo Digital)</button>
+    </div>
+  </div>
+
+  <div id="sensor-alerts-b" class="alert-box b" style="display:none;" draggable="true"></div>
+  <div id="sensor-alerts-c" class="alert-box" style="display:none;" draggable="true"></div>
+  <div id="tab-A" class="tab-content card sim">
+    <div style="padding: 10px; font-weight: 600; color: var(--cnc);">Visualización: Alternativa A (Tradicional)</div>
+    <svg id="svg-A" viewBox="0 0 1100 3400" preserveAspectRatio="xMidYMin meet"></svg>
+  </div>
+
+  <div id="tab-B" class="tab-content card sim">
+     <div style="padding: 10px; font-weight: 600; color: var(--qual);">Visualización: Alternativa B (IoT Parcial)</div>
+     <svg id="svg-B" viewBox="0 0 1100 3400" preserveAspectRatio="xMidYMin meet"></svg>
+  </div>
+
+  <div id="tab-C" class="tab-content card sim active">
+     <div style="padding: 10px; font-weight: 600; color: var(--robot);">Visualización: Alternativa C+ (Gemelo Digital)</div>
+     <svg id="svg-C" viewBox="0 0 1100 3400" preserveAspectRatio="xMidYMin meet"></svg>
+  </div>
+
+  <div class="footer-note"></div>
+  <div class="small2">Si ves un fallo, abre la consola (F12) y copia el error; lo arreglo rápidamente.</div>
+</div>
+
+<script>
+/* ----------------------
+  GEMELO4 Optimizado - Versión con PESTAÑAS (Final) - Alertas Arrastrables y Plegables
+-----------------------*/
+
+/* ---------- Timers / conversion ---------- */
+const TIMES_MIN = {
+  cnc_min: 116.3, robot_min: 58.10, quality_min: 19.38,
+  cnc_to_ep1_min: 1.56, ep1_to_robot_min: 0.50, robot_to_ep2_min: 0.50,
+  ep2_to_quality_min: 0.40, quality_to_lote_min: 0.50
+};
+function minsToSec(m){ return m * 60; }
+let PROCESS_TIMES = {
+  cnc_s: minsToSec(TIMES_MIN.cnc_min),
+  robot_s: minsToSec(TIMES_MIN.robot_min),
+  quality_s: minsToSec(TIMES_MIN.quality_min),
+  cnc_to_ep1_s: minsToSec(TIMES_MIN.cnc_to_ep1_min),
+  ep1_to_robot_s: minsToSec(TIMES_MIN.ep1_to_robot_min),
+  robot_to_ep2_s: minsToSec(TIMES_MIN.robot_to_ep2_min),
+  ep2_to_quality_s: minsToSec(TIMES_MIN.ep2_to_quality_min), 
+  quality_to_lote_s: minsToSec(TIMES_MIN.quality_to_lote_min) 
+};
+const BASE_CNC_TIME = minsToSec(TIMES_MIN.cnc_min); 
+
+/* ---------- Visual / speed control ---------- */
+let VISUAL_ACCEL = 240; 
+let SPAWN_SPEED = 1.0;
+let CURRENT_SCENARIO_OEE = 90; 
+
+/* ---------- SVG helpers ---------- */
+function ns(t){ return document.createElementNS('http://www.w3.org/2000/svg', t); }
+function addRect(g,x,y,w,h,fill,rx, classes){ const r=ns('rect'); r.setAttribute('x',x); r.setAttribute('y',y); r.setAttribute('width',w); r.setAttribute('height',h); r.setAttribute('fill',fill); if(rx) r.setAttribute('rx',rx); if(classes) r.setAttribute('class', classes); g.appendChild(r); return r; }
+function addText(g,x,y,t,size,anchor){ const tx=ns('text'); tx.setAttribute('x',x); tx.setAttribute('y',y); if(size) tx.setAttribute('font-size',size); if(anchor) tx.setAttribute('text-anchor',anchor); tx.setAttribute('fill','#e6eef8'); tx.textContent=t; g.appendChild(tx); return tx; }
+
+/* ---------- Globals / State management ---------- */
+let machines = [], robots = [], qualityStations = [], ep1Slots = [], ep2Slots = [], persons = [], pieces = [];
+let extraMaintPersonnel = []; 
+let last = performance.now()/1000;
+let currentTab = 'C';
+window.PROPOSALS_DATA = null; 
+let alertsAreCollapsed = false; // Estado global para el plegado
+
+/* Estado de salud simulado (para la visualización de fallas/heatmap) */
+const HEALTH_STATES = { 
+    'OK': 'var(--health-ok)', 
+    'WARNING': 'var(--health-warning)', 
+    'CRITICAL': 'var(--health-critical)' 
+};
+
+let faultTimer = 0;
+const FAULT_INTERVAL = 4;
+
+/* ---------- Person and Piece Factories ---------- */
+function makePerson(x,y,role,linkId){
+  return { x:x,y:y, baseX:x, baseY:y, role:role, linkId:linkId, state:'idle', legPhase:Math.random()*Math.PI, assignedPiece:null, patrolTarget:null, patrolTimer:0, el:null, head:null, body:null, l1:null, l2:null, visible:true };
+}
+
+function createPieceAt(x,y){
+  const r = ns('rect'); r.setAttribute('width',12); r.setAttribute('height',12); r.setAttribute('rx',3);
+  r.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--piece').trim() || '#34d399');
+  r.setAttribute('x',x); r.setAttribute('y',y);
+  const p = { x:x, y:y, el:r, stage:'atMachine', carrier:null, assignedMachine:null, assignedEp1:null, assignedRobot:null, assignedEp2:null, assignedQuality:null, assignedPerson:null, target:null, timer:0 };
+  pieces.push(p);
+  return p;
+}
+
+
+/* ---------- Build layout (CRUCIAL) ---------- */
+function buildLayout(svgId){
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+
+  const isLogicInit = (svgId === 'svg-C' && machines.length === 0);
+
+  // Función para obtener/crear un grupo SVG
+  const getG = (id) => {
+    let g = svg.querySelector(`#g-${id}`);
+    if (!g) { g = ns('g'); g.setAttribute('id', `g-${id}`); svg.appendChild(g); }
+    if (id === 'sensors' || id === 'pieces' || id === 'persons' || id === 'annotations') {
+         g.innerHTML = '';
+    }
+    return g;
+  };
+
+  // Inicializar lógica (arreglos) solo una vez
+  if (isLogicInit) {
+      machines=[]; robots=[]; qualityStations=[]; ep1Slots=[]; ep2Slots=[]; persons=[]; pieces=[];
+      extraMaintPersonnel = [];
+  }
+  
+  const gL = getG('lote');
+  const gQ = getG('quality');
+  const gE2 = getG('ep2');
+  const gR = getG('robots');
+  const gE1 = getG('ep1');
+  const gM = getG('machines');
+  const gMT = getG('mt');
+  const gS = getG('sensors'); 
+  const gP = getG('pieces');
+  const gPr = getG('persons');
+  const gA = getG('annotations');
+
+  // Si el grupo estático no tiene hijos, dibujamos el layout estático
+  if (gL.childElementCount === 0) { 
+      // Lote
+      addRect(gL,80,40,940,36,'#05202b',6); addText(gL,90,60,'LOTE / SALIDA',14);
+
+      // Calidad: 5 estaciones
+      for(let i=0;i<5;i++){
+        const x=100 + i*180, y=120, w=150, h=120;
+        const rect = addRect(gQ,x,y,w,h,'#1a2130',8); 
+        addText(gQ,x+8,y+22,'Calidad '+(i+1),12);
+        if (isLogicInit) qualityStations.push({id:i,x,y,w,h,queue:[], inputX: x + 150 + 10, inputY: 450});
+        
+        if (isLogicInit) {
+            // El personal de Calidad se crea, pero se usa solo en A y B.
+            for(let p=0;p<5;p++){
+                const px = x + 20 + (p%2)*30;
+                const py = y + 48 + Math.floor(p/2)*28;
+                const person = makePerson(px, py, 'quality', i);
+                persons.push(person);
+            }
+        }
+      }
+      
+      // *** BANDAS TRANSPORTADORAS (PARA C+) ***
+      // Banda 1: De EP2 a Estaciones (horizontal)
+      addRect(gA, 80, 440, 940, 10, 'var(--band-color)', 2); 
+
+      // Conexiones verticales Calidad -> Lote
+      for(let i=0;i<5;i++){
+         const q = isLogicInit ? qualityStations[i] : {x: 100 + i*180, y: 120, w: 150};
+         addRect(gA, q.x + q.w - 15, q.y + q.h, 15, 30, 'var(--band-color)', 2);
+      }
+      // *** FIN BANDAS ***
+
+
+      // EP2 shelf
+      addRect(gE2,80,450,940,28,'#08233f',6);
+      addText(gE2,90,468,'E.P2 - Estante producto procesado',12);
+      if (isLogicInit) {
+          for(let s=0;s<16;s++){
+              const mx = 100 + s*55, my = 445;
+              const mark = ns('rect'); mark.setAttribute('x', mx + 20); mark.setAttribute('y', my + 4); mark.setAttribute('width',8); mark.setAttribute('height',8); mark.setAttribute('rx',2);
+              mark.setAttribute('fill','#0f1724'); gE2.appendChild(mark); 
+              ep2Slots.push({x:mx, y:my, free:true, marker:mark, occupant:null});
+          }
+      }
+
+      // Robots (15)
+      for(let i=0;i<15;i++){
+        const row=Math.floor(i/3), col=i%3;
+        const x=150 + col*250, y=520 + row*100, w=140, h=70;
+        const rect = addRect(gR,x,y,w,h,'#2b2b44',8, 'machine-bg health-border'); 
+        rect.setAttribute('data-id', `R${i}`); 
+        addText(gR,x+8,y+34,'Robot '+(i+1),12);
+        if (isLogicInit) {
+            robots.push({id:i,x,y,w,h,queue:[],processing:false, health:'OK', rect:rect, isDown: false});
+            persons.push(makePerson(x+w+18, y+24, 'robot', i));
+        }
+      }
+
+      // EP1
+      addRect(gE1,80,1100,940,28,'#0f2a33',6); addText(gE1,90,1118,'E.P1 - Estante piezas procesadas',12);
+      if (isLogicInit) {
+          for(let s=0;s<16;s++){
+              const mx = 100 + s*55, my = 1095;
+              const mark = ns('rect'); mark.setAttribute('x', mx + 20); mark.setAttribute('y', my + 4); mark.setAttribute('width',8); mark.setAttribute('height',8); mark.setAttribute('rx',2);
+              mark.setAttribute('fill','#0f1724'); gE1.appendChild(mark); 
+              ep1Slots.push({x:mx,y:my,free:true,marker:mark,occupant:null});
+          }
+      }
+
+      // CNC machines 30 (6x5)
+      for(let i=0;i<30;i++){
+        const row=Math.floor(i/6), col=i%6;
+        const x = 100 + col*150, y = 1180 + row*100, w=100, h=70;
+        const rect = addRect(gM,x,y,w,h,'#223042',8, 'machine-bg health-border'); 
+        rect.setAttribute('data-id', `C${i}`); 
+        addText(gM, x + w/2, y - 6, 'C' + (i+1), 11, 'middle');
+        if (isLogicInit) {
+            machines.push({id:i,x,y,w,h, outputQueue:[], timer: PROCESS_TIMES.cnc_s / VISUAL_ACCEL, health:'OK', rect:rect, isDown: false});
+            persons.push(makePerson(x + w/2, y + h + 14, 'cnc', i));
+        }
+      }
+      
+      // Personal extra de Mantenimiento (Alternativa A) - Solo lógica una vez
+      if (isLogicInit) {
+          for(let i = 0; i < 9; i++){
+              const m = machines[18]; 
+              const px = m.x + m.w + 10 + (i % 3) * 25;
+              const py = m.y + (i / 3) * 30;
+              const person = makePerson(px, py, 'maint_extra', -1);
+              person.visible = false; 
+              extraMaintPersonnel.push(person);
+          }
+      }
+
+      // MT bottom
+      addRect(gMT,80,1700,940,46,'#072833',8); addText(gMT,90,1730,'M.T. (Materia Prima) - entrada',12);
+  }
+}
+
+/* ---------------------- Lógica de Fallas y Heatmap ---------------------- */
+function updateFaults(dt_real){
+    faultTimer -= dt_real;
+    if (faultTimer > 0) return;
+    faultTimer = FAULT_INTERVAL;
+
+    const machineList = machines.concat(robots);
+    
+    let probWarning = 0.0; 
+    let probCritical = 0.0;
+    
+    if (currentTab === 'A') { 
+        probWarning = 0.01; 
+        probCritical = 0.15; 
+    } else if (currentTab === 'B') {
+        probWarning = 0.35; 
+        probCritical = 0.02; 
+    } else if (currentTab === 'C') {
+        probWarning = 0.05; 
+        probCritical = 0.00; 
+    }
+
+    machineList.forEach(m => {
+        let newHealth = 'OK';
+        
+        if (Math.random() < probCritical) {
+            newHealth = 'CRITICAL';
+        } else if (Math.random() < probWarning) {
+            newHealth = 'WARNING';
+        }
+        
+        m.health = newHealth;
+
+        // 1. Actualizar el estilo visual del elemento SVG
+        const svgRect = document.querySelector(`#svg-${currentTab} [data-id="${m.role === 'cnc' ? 'C' + m.id : 'R' + m.id}"]`);
+        if (svgRect) {
+            svgRect.style.stroke = HEALTH_STATES[m.health];
+            svgRect.style.filter = `drop-shadow(0 0 4px ${HEALTH_STATES[m.health]})`;
+
+            // 2. Controlar el downtime
+            if (m.health === 'CRITICAL' || (m.health === 'WARNING' && Math.random() < 0.2)) {
+                m.isDown = true;
+            } else {
+                m.isDown = false;
+            }
+        }
+    });
+
+    // 3. Actualizar las alertas simuladas
+    if (currentTab === 'B' || currentTab === 'C') {
+        generateSensorAlerts(currentTab);
+    }
+}
+
+function machinesTick(dt_real){
+  const dt = dt_real * (VISUAL_ACCEL / 60);
+  for(const m of machines){
+    // Pausar producción si la máquina está marcada como caída
+    if (m.isDown) {
+         m.timer += dt; 
+         continue;
+    }
+    
+    m.timer -= dt * SPAWN_SPEED; 
+    if(m.timer <= 0){
+      const outX = m.x + m.w/2 - 6 + (Math.random()*4-2);
+      const outY = m.y - 12;
+      const piece = createPieceAt(outX, outY);
+      piece.assignedMachine = m.id;
+      piece.stage = 'atMachine';
+      m.outputQueue.push(piece);
+      m.timer += PROCESS_TIMES.cnc_s / VISUAL_ACCEL;
+    }
+  }
+}
+
+/* ---------------------- Renderizado y Lógica Core ---------------------- */
+
+function moveTowardsObj(obj, tx, ty, dt, speedPxPerSec=120){
+  const dx = tx - obj.x, dy = ty - obj.y; const dist = Math.hypot(dx,dy);
+  if(dist < 1.5){ obj.x = tx; obj.y = ty; return true; }
+  const step = speedPxPerSec * dt * (VISUAL_ACCEL / 60);
+  obj.x += dx / dist * Math.min(step, dist);
+  obj.y += dy / dist * Math.min(step, dist);
+  return false;
+}
+
+function drawPersons(){
+  const allPersons = persons.concat(extraMaintPersonnel.filter(p => p.visible));
+  const gPersons = document.querySelector(`#svg-${currentTab} #g-persons`);
+  if (!gPersons) return;
+
+  for(const p of allPersons){
+    // Ocultar personas de Calidad en Alternativa C
+    if(p.role === 'quality' && currentTab === 'C'){
+        if(p.el) p.el.style.display = 'none';
+        continue;
+    } else if (p.role === 'quality' && currentTab !== 'C'){
+        if(p.el) p.el.style.display = ''; // Mostrar en A y B
+    }
+
+    if(!p.el || p.el.parentNode !== gPersons){
+        if(p.el && p.el.parentNode) p.el.remove(); 
+        
+        const g0 = ns('g');
+        g0.setAttribute('id', `person-${p.role}-${p.linkId}`); 
+        const head = ns('circle'); head.setAttribute('r',6); head.setAttribute('cy',-10);
+        const body = ns('rect'); body.setAttribute('x',-6); body.setAttribute('y',-4); body.setAttribute('width',12); body.setAttribute('height',16);
+        const l1 = ns('line'); const l2 = ns('line');
+        l1.setAttribute('stroke-width',2); l2.setAttribute('stroke-width',2);
+        g0.appendChild(head); g0.appendChild(body); g0.appendChild(l1); g0.appendChild(l2);
+        gPersons.appendChild(g0);
+        p.el = g0; p.head = head; p.body = body; p.l1 = l1; p.l2 = l2;
+        if(typeof p.legPhase !== 'number') p.legPhase = 0;
+    }
+    
+    p.el.style.display = p.visible ? '' : 'none'; 
+    if (!p.visible) continue;
+
+    let color = '#bfe9ff';
+    const root = document.documentElement;
+    const cssVar = (name, fallback) => {
+      try { const v = getComputedStyle(root).getPropertyValue(name).trim(); return v || fallback; } catch(e){ return fallback; }
+    };
+
+    if(p.role === 'cnc') color = cssVar('--cnc', '#3b82f6');
+    else if(p.role === 'robot') color = cssVar('--robot', '#22c55e');
+    else if(p.role === 'quality'){
+      color = cssVar('--qual', '#f59e0b');
+    }
+    else if(p.role === 'maint_extra') color = '#ff7f50'; 
+
+    p.head.setAttribute('fill', color);
+    p.body.setAttribute('fill', color);
+    p.l1.setAttribute('stroke', color);
+    p.l2.setAttribute('stroke', color);
+
+    const legOffset = Math.sin(p.legPhase || 0) * 4;
+    p.l1.setAttribute('x1', -3); p.l1.setAttribute('y1', 12); p.l1.setAttribute('x2', -3 + legOffset); p.l1.setAttribute('y2', 20);
+    p.l2.setAttribute('x1', 3); p.l2.setAttribute('y1', 12); p.l2.setAttribute('x2', 3 - legOffset); p.l2.setAttribute('y2', 20);
+
+    const bob = (p.state !== 'idle') ? Math.sin(p.legPhase || 0) * 1.5 : 0;
+    p.el.setAttribute('transform', `translate(${p.x}, ${p.y + bob})`);
+  }
+}
+
+function renderPieces(){
+  const gPieces = document.querySelector(`#svg-${currentTab} #g-pieces`);
+  if (!gPieces) return;
+  
+  for(const p of pieces){
+    if(p.carrier){
+      p.x = p.carrier.x; p.y = p.carrier.y - 16;
+    }
+    try{ 
+        if(p.el && p.el.parentNode !== gPieces) {
+             gPieces.appendChild(p.el);
+        }
+        if(p.el){
+             p.el.setAttribute('x', p.x); p.el.setAttribute('y', p.y);
+        }
+    }catch(e){
+        console.error("Error rendering piece:", e);
+    }
+  }
+}
+
+function robotProcessingTick(dt_real){
+  const dt = dt_real * (VISUAL_ACCEL / 60);
+  for(const r of robots){
+    for(const p of pieces){
+      if(p.stage === 'inRobot' && p.assignedRobot && p.assignedRobot.id === r.id){
+        p.timer -= dt;
+        if(p.timer <= 0){
+          const slot = ep2Slots.find(s => s.free);
+          if(slot){
+            slot.free = false; slot.occupant = p; p.assignedEp2 = slot;
+            p.stage = 'toEP2'; 
+            p.target = { x: slot.x + 20, y: 445 + 4 }; 
+            p.assignedQuality = qualityStations[r.id % qualityStations.length];
+          } else { p.timer = 0.5; }
+        }
+      }
+    }
+  }
+}
+
+function ep2PlacementTick(dt_real){
+  const dt = dt_real * (VISUAL_ACCEL / 60);
+  
+  // Lógica de Calidad: Personas (A y B) vs. Bandas (C)
+  const isAutomated = (currentTab === 'C');
+  
+  for(const p of pieces.slice()){
+      // Transición 1: EP2 (Estante) -> Banda/Persona (se mueve a la banda, luego la lógica decide)
+      if(p.stage === 'toEP2' && !p.carrier){
+        const bandY = 445 + 4; // Posición Y de la banda/estante EP2
+        const targetX = p.assignedEp2 ? p.assignedEp2.x + 20 : p.x;
+        const speed = isAutomated ? 240 : 120; // Más rápido si es banda
+        const arrived = moveTowardsObj(p, targetX, bandY, dt, speed); 
+
+        if(arrived){ 
+            if(isAutomated){
+                p.stage = 'onBandaCalidad';
+                const q = p.assignedQuality;
+                p.target = { x: q.x + q.w/2 - 6, y: q.y + q.h/2 - 6 }; // Centro de la estación
+            } else {
+                p.stage = 'onEP2'; // Listo para ser recogido por persona (A/B)
+                p.assignedPerson = null; 
+            }
+            
+            // Liberar slot EP2 
+            if(p.assignedEp2 && p.assignedEp2.marker){ 
+              p.assignedEp2.marker.setAttribute('fill', '#0f1724'); 
+              p.assignedEp2.occupant = null;
+              p.assignedEp2.free = true; 
+            } 
+        }
+      }
+      
+      // LÓGICA AUTOMATIZADA (C+)
+      else if(p.stage === 'onBandaCalidad' && isAutomated){
+          const arrived = moveTowardsObj(p, p.target.x, p.target.y, dt, 240);
+          if(arrived){
+              p.stage = 'inQuality';
+              p.timer = PROCESS_TIMES.quality_s / VISUAL_ACCEL;
+          }
+      }
+      
+      // Transición 3: En Calidad (procesando)
+      else if(p.stage === 'inQuality'){
+        p.timer -= dt;
+        if(p.timer <= 0){
+          if(isAutomated){
+              p.stage = 'toLoteBanda';
+              const q = p.assignedQuality;
+              p.target = { x: q.x + q.w - 6, y: q.y + q.h + 10 }; // Salida de la banda vertical
+          } else {
+               p.stage = 'toLote'; // Manda directo a lote sin persona (Lógica manual simplificada)
+               p.target = { x: 100 + Math.random()*800, y: 60 + Math.random()*12 };
+          }
+          try{ if(p.el) p.el.setAttribute('fill', '#34d399'); }catch(e){} // Marcar como aprobado
+        }
+      }
+      
+      // Transición 4: Banda Calidad -> Lote (Solo C+)
+      else if(p.stage === 'toLoteBanda' && isAutomated){
+          const arrived = moveTowardsObj(p, p.target.x, p.target.y, dt, 240);
+          if(arrived){
+              p.stage = 'toLote';
+              p.target = { x: 100 + Math.random()*800, y: 60 + Math.random()*12 }; // Lote final
+          }
+      }
+      
+      // Transición 5: Lote Final (salida)
+      else if(p.stage === 'toLote' && !p.carrier){
+        const arrived = moveTowardsObj(p, p.target.x, p.target.y, dt, 240);
+        if(arrived){
+          try{ p.el.remove(); }catch(e){}
+          const idx = pieces.indexOf(p); if(idx>=0) pieces.splice(idx,1);
+        }
+      }
+    }
+}
+
+function updatePiecesPositions(dt_real){
+  const dt = dt_real * (VISUAL_ACCEL / 60);
+  
+  for(const p of pieces){
+    if(p.carrier){ continue; }
+    
+    // Mover piezas si están en un flujo sin persona
+    if(p.stage==='toEP1' || p.stage==='toEP2' || p.stage==='toLote'){
+        moveTowardsObj(p, p.target.x, p.target.y, dt, 120);
+    }
+    // Caso especial para las bandas automatizadas (C+): más velocidad
+    else if(p.stage==='onBandaCalidad' || p.stage==='toLoteBanda'){
+         moveTowardsObj(p, p.target.x, p.target.y, dt, 240);
+    }
+  }
+}
+
+function updatePersons(dt_real){
+  const dt = dt_real * (VISUAL_ACCEL / 60);
+  const allPersons = persons.concat(extraMaintPersonnel.filter(p => p.visible));
+  const isManualQuality = (currentTab === 'A' || currentTab === 'B');
+
+  for(const pers of allPersons){
+    // ---------------------------------
+    // LÓGICA DE CALIDAD MANUAL (A y B)
+    // ---------------------------------
+    if(pers.role === 'quality' && isManualQuality){
+      const q = qualityStations[pers.linkId];
+      if(!q) continue;
+
+      // 1. IDLE: Buscar pieza en EP2 (onEP2)
+      if(pers.state === 'idle'){
+        const piece = pieces.find(pc => pc.stage === 'onEP2' && !pc.assignedPerson);
+        if(piece){
+          pers.assignedPiece = piece; piece.assignedPerson = pers; pers.state = 'goingToPick';
+        }
+      }
+      // 2. GOING TO PICK: Ir a la pieza
+      else if(pers.state === 'goingToPick'){
+        const piece = pers.assignedPiece;
+        if(!piece || piece.stage !== 'onEP2'){ pers.state='idle'; continue; } 
+        const arrived = moveTowardsObj(pers, piece.x, piece.y, dt, 160);
+        pers.legPhase += dt * 14;
+        if(arrived){
+          piece.carrier = pers; pers.state = 'carrying';
+          piece.target = { x: q.x + q.w/2 - 6, y: q.y + q.h/2 - 6 };
+          if(piece.assignedEp2 && piece.assignedEp2.marker){
+            piece.assignedEp2.marker.setAttribute('fill', '#0f1724');
+            piece.assignedEp2.free = true; piece.assignedEp2.occupant = null;
+          }
+        }
+      }
+      // 3. CARRYING: Llevar a la estación de calidad
+      else if(pers.state === 'carrying'){
+        const piece = pers.assignedPiece;
+        if(!piece){ pers.state='returning'; continue; }
+        const arrived = moveTowardsObj(pers, piece.target.x, piece.target.y, dt, 150);
+        pers.legPhase += dt * 10;
+        if(arrived){
+          piece.carrier = null; piece.stage = 'inQuality'; piece.x = piece.target.x; piece.y = piece.target.y;
+          piece.timer = PROCESS_TIMES.quality_s / VISUAL_ACCEL; pers.assignedPiece = null; pers.state = 'processing';
+          pers.processTimer = PROCESS_TIMES.quality_s / VISUAL_ACCEL;
+        }
+      }
+      // 4. PROCESSING y RETURNING (mantenemos la lógica original de personas)
+      else if(pers.state === 'processing'){
+        pers.processTimer -= dt; pers.legPhase += dt * 2; 
+        if(pers.processTimer <= 0){
+          for(const pc of pieces){
+            if(pc.stage === 'inQuality'){
+                pc.stage = 'toLote'; 
+                pc.target = { x: 100 + Math.random()*800, y: 60 + Math.random()*12 };
+            }
+          }
+          pers.state = 'returning';
+        }
+      }
+      else if(pers.state === 'returning'){
+        const arrived = moveTowardsObj(pers, pers.baseX, pers.baseY, dt, 130);
+        pers.legPhase += dt * 8;
+        if(arrived) pers.state = 'idle';
+      }
+
+    } // Fin Lógica Calidad Manual
+    
+    // Lógica CNC, Robot, Maint Extra (sin cambios)
+    else if(pers.role === 'cnc'){
+      const m = machines[pers.linkId]; if(!m) continue;
+      if(pers.state === 'idle'){
+        if(m.outputQueue && m.outputQueue.length > 0){
+          const piece = m.outputQueue[0];
+          pers.assignedPiece = piece; piece.assignedPerson = pers; pers.state = 'goingToPick';
+        }
+      } else if(pers.state === 'goingToPick'){
+        const piece = pers.assignedPiece;
+        const arrived = moveTowardsObj(pers, piece.x, piece.y, dt, 120);
+        pers.legPhase += dt * 10;
+        if(arrived){
+          if(m.outputQueue && m.outputQueue[0] === piece) m.outputQueue.shift();
+          piece.carrier = pers; pers.state = 'carrying';
+          const slot = ep1Slots.find(s => s.free);
+          if(slot){ slot.free = false; slot.occupant = piece; piece.assignedEp1 = slot; piece.target = { x: slot.x + 20, y: slot.y + 4 }; }
+          else piece.target = { x: 100 + Math.random()*800, y: 1095 };
+        }
+      } else if(pers.state === 'carrying'){
+        const piece = pers.assignedPiece;
+        const arrived = moveTowardsObj(pers, piece.target.x, piece.target.y, dt, 120);
+        pers.legPhase += dt * 10;
+        if(arrived){
+          piece.carrier = null; piece.stage = 'onEP1';
+          const robotIndex = (pers.linkId % robots.length);
+          const assignedRobot = robots[robotIndex];
+          piece.assignedRobot = assignedRobot;
+          assignedRobot.queue.push(piece);
+          if(piece.assignedEp1 && piece.assignedEp1.marker){ piece.assignedEp1.marker.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--piece').trim()); piece.assignedEp1.occupant = piece; }
+          pers.assignedPiece = null; pers.state = 'returning';
+        }
+      } else if(pers.state === 'returning'){
+        const arrived = moveTowardsObj(pers, pers.baseX, pers.baseY, dt, 120);
+        pers.legPhase += dt * 6;
+        if(arrived) pers.state = 'idle';
+      }
+    }
+    // Robot persons
+    else if(pers.role === 'robot'){
+      const r = robots[pers.linkId]; if(!r) continue;
+       if(pers.state === 'idle'){
+        if(r.queue && r.queue.length > 0){
+          const piece = r.queue[0];
+          pers.assignedPiece = piece; piece.assignedPerson = pers; pers.state = 'goingToPick';
+        }
+      } else if(pers.state === 'goingToPick'){
+        const piece = pers.assignedPiece;
+        const arrived = moveTowardsObj(pers, piece.x, piece.y, dt, 120);
+        pers.legPhase += dt * 10;
+        if(arrived){
+          if(r.queue && r.queue[0] === piece) r.queue.shift();
+          piece.carrier = pers; pers.state = 'carrying';
+          piece.target = { x: r.x + r.w/2 - 6, y: r.y + r.h/2 - 6 };
+        }
+      } else if(pers.state === 'carrying'){
+        const piece = pers.assignedPiece;
+        const arrived = moveTowardsObj(pers, piece.target.x, piece.target.y, dt, 120);
+        pers.legPhase += dt * 10;
+        if(arrived){
+          piece.carrier = null; piece.stage = 'inRobot'; piece.x = piece.target.x; piece.y = piece.target.y;
+          piece.timer = PROCESS_TIMES.robot_s / VISUAL_ACCEL; piece.assignedRobot = r; r.processing = true;
+          pers.assignedPiece = null; pers.state = 'returning';
+        }
+      } else if(pers.state === 'returning'){
+        const arrived = moveTowardsObj(pers, pers.baseX, pers.baseY, dt, 120);
+        pers.legPhase += dt * 6;
+        if(arrived) pers.state = 'idle';
+      }
+    }
+    // Personal Extra de Mantenimiento (Solo animación de patrulla para A)
+    else if(pers.role === 'maint_extra' && pers.visible){
+        pers.legPhase += dt * 5; 
+        if(pers.state === 'idle'){
+            if (!pers.patrolTarget || Math.hypot(pers.x - pers.patrolTarget.x, pers.y - pers.patrolTarget.y) < 5) {
+                pers.patrolTarget = { x: pers.baseX + (Math.random() * 50 - 25), y: pers.baseY + (Math.random() * 10 - 5) };
+            }
+            const arrived = moveTowardsObj(pers, pers.patrolTarget.x, pers.patrolTarget.y, dt, 80);
+            if(arrived) pers.state = 'idle';
+        }
+    }
+
+  } 
+}
+
+
+function mainLoop(){
+  const now = performance.now()/1000;
+  const dt_real = now - last; last = now;
+
+  updateFaults(dt_real); 
+
+  machinesTick(dt_real);
+  updatePiecesPositions(dt_real);
+  robotProcessingTick(dt_real);
+  ep2PlacementTick(dt_real);
+  updatePersons(dt_real);
+  renderPieces();
+  drawPersons();
+
+  requestAnimationFrame(mainLoop);
+}
+
+
+/* ---------------------- Lógica de Pestañas y UI ---------------------- */
+
+function selectScenarioTab(k, oee_value){
+  // 1. Manejo de pestañas
+  document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+  
+  const tabButton = document.querySelector(`.tab-button[data-scenario="${k}"]`);
+  const tabContent = document.getElementById(`tab-${k}`);
+  if (tabButton) tabButton.classList.add('active');
+  if (tabContent) tabContent.classList.add('active');
+  
+  currentTab = k;
+  
+  // 2. Aplicar visuales y lógica
+  applyScenarioVisualsAndLogic(k, oee_value);
+}
+
+function applyScenarioVisualsAndLogic(k, oee_value){
+  const root = document.documentElement;
+  const gSensors = document.querySelector(`#svg-${k} #g-sensors`);
+  if (gSensors) gSensors.innerHTML = ''; 
+  
+  extraMaintPersonnel.forEach(p => p.visible = false); 
+  
+  // Ocultar todas las alertas y aplicar estado de plegado
+  document.getElementById('sensor-alerts-b').style.display = 'none';
+  document.getElementById('sensor-alerts-c').style.display = 'none';
+  
+  let sensorColor = '';
+
+  // 1. Colores y Visuales de Escenario
+  if(k==='A'){ 
+      root.style.setProperty('--piece','#f97373'); root.style.setProperty('--qual','#f59e0b'); root.style.setProperty('--cnc','#ef4444');
+      extraMaintPersonnel.forEach(p => p.visible = true); 
+  }
+  else if(k==='B'){ 
+      root.style.setProperty('--piece','#f59e0b'); root.style.setProperty('--qual','#fbbf24'); root.style.setProperty('--cnc','#fbbf24'); 
+      sensorColor = getComputedStyle(root).getPropertyValue('--sensor-b').trim();
+      document.getElementById('sensor-alerts-b').style.display = 'block';
+      generateSensorAlerts(k);
+  }
+  else { 
+      root.style.setProperty('--piece','#34d399'); root.style.setProperty('--qual','#22c55e'); root.style.setProperty('--cnc','#22c55e'); 
+      sensorColor = getComputedStyle(root).getPropertyValue('--sensor-c').trim();
+      document.getElementById('sensor-alerts-c').style.display = 'block';
+      generateSensorAlerts(k);
+  }
+  
+  // 2. Mostrar Sensores para B y C
+  if((k === 'B' || k === 'C') && gSensors && machines.length > 0) {
+       machines.forEach(m => {
+           const sens1 = ns('circle'); sens1.setAttribute('cx', m.x + m.w - 10); sens1.setAttribute('cy', m.y + 10); sens1.setAttribute('r', 4); sens1.setAttribute('fill', sensorColor);
+           gSensors.appendChild(sens1);
+       });
+       robots.forEach(r => {
+           const sens2 = ns('rect'); sens2.setAttribute('x', r.x + r.w - 12); sens2.setAttribute('y', r.y + 10); sens2.setAttribute('width', 8); sens2.setAttribute('height', 4); sens2.setAttribute('rx', 1); sens2.setAttribute('fill', sensorColor);
+           gSensors.appendChild(sens2);
+       });
+  }
+  
+  // 3. Lógica de simulación: ajusta la tasa de producción (OEE)
+  const base_oee = 90.0; 
+  let cnc_multiplier = base_oee / oee_value; 
+  PROCESS_TIMES.cnc_s = BASE_CNC_TIME * cnc_multiplier;
+  
+  // 4. Reestablecer los temporizadores de las máquinas CNC
+  machines.forEach(m => {
+    if(m.outputQueue.length === 0){ m.timer = PROCESS_TIMES.cnc_s / VISUAL_ACCEL; }
+    else if(m.timer < 0.1 && PROCESS_TIMES.cnc_s / VISUAL_ACCEL > 0.1){ m.timer = PROCESS_TIMES.cnc_s / VISUAL_ACCEL; }
+  });
+  
+  // 5. Actualiza el color de las piezas existentes
+  const newColor = getComputedStyle(root).getPropertyValue('--piece').trim();
+  pieces.forEach(p => { 
+      try{ p.el.setAttribute('fill', newColor); }catch(e){} 
+  });
+  
+  // 6. Iniciar animación (si estaba en pausa)
+  last = performance.now()/1000;
+  requestAnimationFrame(mainLoop);
+
+  // 7. Actualizar notas (Implementación Clave)
+  const scenarioData = window.PROPOSALS_DATA[k];
+  if (scenarioData) showScenarioFeatures(scenarioData, k);
+}
+
+function generateSensorAlerts(k) {
+    const alerts = {
+        'B': [
+            { machine: 'CNC-05', type: 'Vibración (RMS)', value: '0.31 g', threshold: '0.40 g', level: 'ALERTA', color: HEALTH_STATES.WARNING }, 
+            { machine: 'ROBOT-12', type: 'Temperatura (Motor)', value: '55.0 °C', threshold: '60.0 °C', level: 'ALERTA', color: HEALTH_STATES.WARNING },
+            { machine: 'CNC-18', type: 'Temperatura (Husillo)', value: '60.5 °C', threshold: '62.0 °C', level: 'CRÍTICO', color: HEALTH_STATES.CRITICAL },
+            { machine: 'ROBOT-12', type: 'Presión (Articulación)', value: '152.0 psi', threshold: '155.0 psi', level: 'ALERTA', color: HEALTH_STATES.WARNING },
+            { machine: 'CNC-05', type: 'Corriente (Draw)', value: '8.1 A', threshold: '9.0 A', level: 'ALERTA', color: HEALTH_STATES.WARNING }, 
+        ],
+        'C': [
+            { machine: 'CNC-05', type: 'Vibración (RMS)', value: '0.25 g', threshold: '0.40 g', level: 'OK', color: HEALTH_STATES.OK }, 
+            { machine: 'ROBOT-12', type: 'Temperatura (Motor)', value: '50.0 °C', threshold: '60.0 °C', level: 'OK', color: HEALTH_STATES.OK },
+            { machine: 'CNC-18', type: 'Temperatura (Husillo)', value: '46.1 °C', threshold: '62.0 °C', level: 'OK', color: HEALTH_STATES.OK },
+            { machine: 'ROBOT-12', type: 'Presión (Articulación)', value: '150.5 psi', threshold: '155.0 psi', level: 'OK', color: HEALTH_STATES.OK },
+            { machine: 'CNC-05', type: 'Corriente (Draw)', value: '7.5 A', threshold: '9.0 A', level: 'OK', color: HEALTH_STATES.OK }, 
+        ]
+    };
+
+    const containerId = k === 'B' ? 'sensor-alerts-b' : 'sensor-alerts-c';
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    const isCollapsed = alertsAreCollapsed ? 'style="display:none;"' : '';
+    const toggleSign = alertsAreCollapsed ? '[+]' : '[-]';
+
+    const currentAlerts = alerts[k];
+
+    let html = `
+        <div class="alert-header" onclick="toggleAlerts('${k}')" id="header-${k}">
+            <span>📡 Alertas (${k === 'C' ? 'IA Predictiva' : 'Monitoreo IoT'})</span>
+            <span style="cursor: pointer;" >${toggleSign}</span>
+        </div>
+        <div class="alert-content-body" id="body-${k}" ${isCollapsed}>
+            <em>${k === 'C' ? 'La IA está manteniendo las variables bajo control. (Vea las máquinas VERDES).' : 'Se requiere atención manual inmediata en las máquinas AMARILLAS/ROJAS.'}</em><br>
+            <div style="margin-top: 5px;">
+    `;
+
+    currentAlerts.forEach(alert => {
+        let status = `<span style="color: ${alert.color}; font-weight: bold;">[${alert.level}]</span>`;
+        html += `<div class="alert-item">${status} ${alert.machine}: ${alert.type} = ${alert.value} (Umbral: ${alert.threshold})</div>`;
+    });
+
+    html += '</div></div>';
+    container.innerHTML = html;
+}
+
+function toggleAlerts(k) {
+    const body = document.getElementById(`body-${k}`);
+    const header = document.getElementById(`header-${k}`);
+    
+    // Invertir el estado global y el estado del DOM
+    alertsAreCollapsed = !alertsAreCollapsed; 
+
+    if (alertsAreCollapsed) {
+        body.style.display = 'none';
+        header.querySelector('span:last-child').textContent = '[+]';
+    } else {
+        body.style.display = 'block';
+        header.querySelector('span:last-child').textContent = '[-]';
+    }
+}
+
+function setupDrag(element) {
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    const header = element.querySelector('.alert-header');
+
+    if (header) {
+        header.onmousedown = dragMouseDown;
+    }
+
+    function dragMouseDown(e) {
+        // Solo arrastrar si no estamos haciendo clic en el botón de plegar
+        if (e.target.tagName === 'SPAN' && e.target.textContent.includes('[')) return; 
+        
+        e = e || window.event;
+        e.preventDefault();
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        element.style.top = (element.offsetTop - pos2) + "px";
+        element.style.left = (element.offsetLeft - pos1) + "px";
+    }
+
+    function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+    }
+}
+
+function showScenarioFeatures(p, k){
+    const container = document.getElementById('scenario-description');
+    let title = 'Implementación Clave: ';
+    let style = '';
+    let description = '';
+
+    if (k === 'A') {
+        title += 'Mantenimiento Tradicional';
+        description = `**Aumento de Personal** (+20% personas, vestimenta roja). **Función:** Mantenimiento **reactivo** basado en calendarios. Hay paradas frecuentes y alto riesgo de fallas CRÍTICAS.`;
+        style = 'color: var(--health-critical);';
+    } else if (k === 'B') {
+        title += 'IoT Parcial';
+        description = `**Sensorización Parcial** (círculos naranjas). **Función:** Monitoreo en tiempo real. Genera **alertas de umbral**, permitiendo mantenimiento reactivo mejorado. Las máquinas se vuelven AMARILLAS con frecuencia.`;
+        style = 'color: var(--health-warning);';
+    } else {
+        title += 'Gemelo Digital Mejorado (Automatizado)';
+        description = `**IA Predictiva y Automatización** (Bandas). **Función:** **Predice fallas**, optimiza procesos y mantiene el sistema en estado VERDE casi constante. La Calidad está completamente automatizada.`;
+        style = 'color: var(--health-ok);';
+    }
+
+    container.innerHTML = `<span style="font-weight: 600; ${style}">${title}:</span> <span>${description}</span>`;
+}
+
+function loadProposals(){
+  const rawData = [
+    {"Escenario": "A (+20% personal mantenimiento)", "OEE estimado": "65.0%", "Horas de paro (anual)": 180.0, "Coste por paros (USD/a\u00f1o)": 900000.0, "Coste por defectos (USD/a\u00f1o)": 240000.0, "Ahorro total (USD/a\u00f1o)": 300000.0, "Costo total (USD/a\u00f1o)": 2300000.0, "Beneficio neto (USD/a\u00f1o)": -2000000.0, "ROI (%)": -87.0, "Payback (a\u00f1os)": "No aplica"},
+    {"Escenario": "B (IoT parcial)", "OEE estimado": "78.0%", "Horas de paro (anual)": 120.0, "Coste por paros (USD/a\u00f1o)": 600000.0, "Coste por defectos (USD/a\u00f1o)": 120000.0, "Ahorro total (USD/a\u00f1o)": 720000.0, "Costo total (USD/a\u00f1o)": 400000.0, "Beneficio neto (USD/a\u00f1o)": 320000.0, "ROI (%)": 80.0, "Payback (a\u00f1os)": 3.1},
+    {"Escenario": "C+ (Gemelo Digital Mejorado)", "OEE estimado": "90.0%", "Horas de paro (anual)": 48.0, "Coste por paros (USD/a\u00f1o)": 240000.0, "Coste por defectos (USD/a\u00f1o)": 60000.0, "Ahorro total (USD/a\u00f1o)": 1240000.0, "Costo total (USD/a\u00f1o)": 510000.0, "Beneficio neto (USD/a\u00f1o)": 730000.0, "ROI (%)": 143.1, "Payback (a\u00f1os)": 1.8}
+  ];
+  loadProposals.rawData = rawData; 
+  
+  const formattedData = {};
+  rawData.forEach(d => {
+    const key = d.Escenario.includes('A') ? 'A' : d.Escenario.includes('B') ? 'B' : 'C';
+    formattedData[key] = {
+        Escenario: d.Escenario,
+        OEE: parseFloat(d["OEE estimado"].replace('%', '')),
+        Ahorro: d["Ahorro total (USD/año)"],
+        Costo: d["Costo total (USD/a\u00f1o)"],
+        Beneficio: d["Beneficio neto (USD/a\u00f1o)"],
+        ROI: d["ROI (%)"]
+    };
+  });
+  
+  generateComparisonTable({ A: formattedData.A, B: formattedData.B, C: formattedData.C });
+  return Promise.resolve(formattedData);
+}
+
+function generateComparisonTable(data){
+    const container = document.getElementById('comparison-table-container');
+    if (!container) return;
+
+    // Datos de la situación actual (Línea Base)
+    const currentData = {
+        Escenario: 'Actual (Línea Base)',
+        OEE: 65,
+        Ahorro: 0, 
+        Costo: 150000, 
+        Beneficio: -240000, 
+        ROI: 0,
+        AhorroParos: 0, 
+        AhorroDefectos: 0
+    };
+    
+    // Obtener ahorros a partir del JSON (Costo Base - Costo Remanente)
+    const getScenarioValues = (p, key) => {
+        const rawJsonData = loadProposals.rawData.find(d => d.Escenario.includes(key));
+        const baseCostParos = 1200000; 
+        const baseCostDefectos = 240000; 
+        
+        const remanentCostParos = rawJsonData["Coste por paros (USD/a\u00f1o)"];
+        const remanentCostDefectos = rawJsonData["Coste por defectos (USD/a\u00f1o)"];
+
+        const ahorroParosComponent = baseCostParos - remanentCostParos;
+        const ahorroDefectosComponent = baseCostDefectos - remanentCostDefectos;
+
+        return {
+            Escenario: p.Escenario, OEE: p.OEE, Ahorro: p.Ahorro, Costo: p.Costo, Beneficio: p.Beneficio, ROI: p.ROI,
+            AhorroParos: ahorroParosComponent,
+            AhorroDefectos: ahorroDefectosComponent
+        };
+    };
+
+    const scenarios = [
+        currentData,
+        getScenarioValues(data.A, 'A'),
+        getScenarioValues(data.B, 'B'),
+        getScenarioValues(data.C, 'C')
+    ];
+
+    const formatCurrency = (val) => {
+        const sign = val < 0 ? '-' : '';
+        const absVal = Math.abs(val);
+        return `${sign}$ ${Number(absVal).toLocaleString('en-US')}`;
+    };
+    const formatPercent = (val) => Number(val).toFixed(1) + '%';
+    const highlight = (val, threshold) => {
+        return val > threshold ? 'class="pos"' : 'class="neg"';
+    };
+
+    let html = `
+    <table class="comparison-table">
+        <thead>
+            <tr>
+                <th>Métrica de Rendimiento / Financiera</th>
+                <th>Actual (65% OEE)</th>
+                <th>Alternativa A</th>
+                <th>Alternativa B</th>
+                <th>Alternativa C+</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th>OEE Estimado</th>
+                <td>${formatPercent(scenarios[0].OEE)}</td>
+                <td>${formatPercent(scenarios[1].OEE)}</td>
+                <td ${highlight(scenarios[2].OEE, 85)}>${formatPercent(scenarios[2].OEE)}</td>
+                <td ${highlight(scenarios[3].OEE, 85)}>${formatPercent(scenarios[3].OEE)}</td>
+            </tr>
+            <tr>
+                <th>Ahorro por Paros (USD/año)</th>
+                <td>${formatCurrency(scenarios[0].AhorroParos)}</td>
+                <td ${highlight(scenarios[1].AhorroParos, 300000)}>${formatCurrency(scenarios[1].AhorroParos)}</td>
+                <td ${highlight(scenarios[2].AhorroParos, 500000)}>${formatCurrency(scenarios[2].AhorroParos)}</td>
+                <td class="pos">${formatCurrency(scenarios[3].AhorroParos)}</td>
+            </tr>
+            <tr>
+                <th>Ahorro por Defectos (USD/año)</th>
+                <td>${formatCurrency(scenarios[0].AhorroDefectos)}</td>
+                <td ${highlight(scenarios[1].AhorroDefectos, 0)}>${formatCurrency(scenarios[1].AhorroDefectos)}</td>
+                <td ${highlight(scenarios[2].AhorroDefectos, 100000)}>${formatCurrency(scenarios[2].AhorroDefectos)}</td>
+                <td class="pos">${formatCurrency(scenarios[3].AhorroDefectos)}</td>
+            </tr>
+            <tr>
+                <th>Ahorro Total Anual (USD/año)</th>
+                <td class="neg">${formatCurrency(scenarios[0].Ahorro)}</td>
+                <td>${formatCurrency(scenarios[1].Ahorro)}</td>
+                <td ${highlight(scenarios[2].Ahorro, 1000000)}>${formatCurrency(scenarios[2].Ahorro)}</td>
+                <td class="pos">${formatCurrency(scenarios[3].Ahorro)}</td>
+            </tr>
+            <tr>
+                <th>Costo Anual (Amort. + OPEX)</th>
+                <td>${formatCurrency(scenarios[0].Costo)}</td>
+                <td class="neg">${formatCurrency(scenarios[1].Costo)}</td>
+                <td>${formatCurrency(scenarios[2].Costo)}</td>
+                <td>${formatCurrency(scenarios[3].Costo)}</td>
+            </tr>
+            <tr>
+                <th>Beneficio Neto (USD/año)</th>
+                <td class="neg">${formatCurrency(scenarios[0].Beneficio)}</td>
+                <td class="neg">${formatCurrency(scenarios[1].Beneficio)}</td>
+                <td ${highlight(scenarios[2].Beneficio, 1)}>${formatCurrency(scenarios[2].Beneficio)}</td>
+                <td class="pos">${formatCurrency(scenarios[3].Beneficio)}</td>
+            </tr>
+            <tr>
+                <th>ROI Estimado</th>
+                <td>N/A</td>
+                <td class="neg">${formatPercent(scenarios[1].ROI)}</td>
+                <td ${highlight(scenarios[2].ROI, 100)}>${formatPercent(scenarios[2].ROI)}</td>
+                <td class="pos">${formatPercent(scenarios[3].ROI)}</td>
+            </tr>
+        </tbody>
+    </table>
+    `;
+
+    container.innerHTML = html;
+}
+
+/* ---------- Init ---------- */
+function init(){
+  // Construir el layout en TODOS los SVGs
+  ['svg-A', 'svg-B', 'svg-C'].forEach(id => buildLayout(id));
+
+  // Configurar las alertas arrastrables
+  setupDrag(document.getElementById('sensor-alerts-b'));
+  setupDrag(document.getElementById('sensor-alerts-c'));
+
+
+  // Manejo de eventos de pestañas
+  const tabButtons = document.querySelectorAll('.tab-button');
+  tabButtons.forEach(button => {
+    button.addEventListener('click', (e) => {
+      const scenario = e.target.dataset.scenario;
+      const data = window.PROPOSALS_DATA[scenario];
+      if (data) {
+        selectScenarioTab(scenario, data.OEE);
+      }
+    });
+  });
+
+  // Sliders
+  const slider = document.getElementById('visualSpeed'), visVal = document.getElementById('visVal');
+  slider.addEventListener('input', ()=>{ VISUAL_ACCEL = parseFloat(slider.value); visVal.textContent = slider.value + 'x'; });
+  const spawnSlider = document.getElementById('spawnRate'), spawnVal = document.getElementById('spawnVal');
+  spawnSlider.addEventListener('input', ()=>{ SPAWN_SPEED = parseFloat(spawnSlider.value); spawnVal.textContent = SPAWN_SPEED.toFixed(2) + 'x'; });
+
+  document.getElementById('btnReset').addEventListener('click', ()=>{
+    // Limpiar elementos visuales y colas
+    pieces.forEach(p => { try{ p.el.remove(); }catch(e){} });
+    pieces = [];
+    document.querySelector(`#svg-A #g-sensors`).innerHTML = '';
+    document.querySelector(`#svg-B #g-sensors`).innerHTML = '';
+    document.querySelector(`#svg-C #g-sensors`).innerHTML = '';
+
+    extraMaintPersonnel.forEach(p => p.visible = false); 
+    
+    // Resetear lógica
+    for(const m of machines){ m.timer = PROCESS_TIMES.cnc_s / VISUAL_ACCEL; m.outputQueue = []; m.health = 'OK'; m.isDown = false; }
+    for(const r of robots){ r.queue = []; r.processing = false; r.health = 'OK'; r.isDown = false; }
+    for(const s of ep1Slots){ s.free = true; s.occupant = null; s.marker.setAttribute('fill', '#0f1724'); }
+    for(const s of ep2Slots){ s.free = true; s.occupant = null; s.marker.setAttribute('fill', '#0f1724'); }
+    for(const p of persons){ p.x = p.baseX; p.y = p.baseY; p.state='idle'; p.assignedPiece=null; p.patrolTarget=null; }
+    
+    // Al reiniciar, volver a cargar el escenario activo (mantiene el OEE)
+    const data = window.PROPOSALS_DATA[currentTab];
+    if (data) selectScenarioTab(currentTab, data.OEE);
+  });
+  
+  // Load proposals and start with C+
+  loadProposals().then(proposals=>{ 
+      window.PROPOSALS_DATA = proposals; 
+      selectScenarioTab('C', proposals.C.OEE); 
+  }).catch(err=>{ 
+      console.warn('Proposals not loaded', err); 
+  });
+  
+  last = performance.now()/1000;
+  requestAnimationFrame(mainLoop);
+}
+/* ---------- Init ---------- */
+init();
+
+/* expose for debugging */
+window.GEM = { machines, robots, qualityStations, ep1Slots, ep2Slots, persons, pieces, PROCESS_TIMES, extraMaintPersonnel };
+window.toggleAlerts = toggleAlerts; // Exponer la función para que el onclick en el HTML funcione
+</script>
+</body>
+</html>

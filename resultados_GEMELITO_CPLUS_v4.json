@@ -1,0 +1,38 @@
+[
+  {
+    "Escenario": "A (+20% personal mantenimiento)",
+    "OEE estimado": "65.0%",
+    "Horas de paro (anual)": 180.0,
+    "Coste por paros (USD/a\u00f1o)": 900000.0,
+    "Coste por defectos (USD/a\u00f1o)": 240000.0,
+    "Ahorro total (USD/a\u00f1o)": 300000.0,
+    "Costo total (USD/a\u00f1o)": 2300000.0,
+    "Beneficio neto (USD/a\u00f1o)": -2000000.0,
+    "ROI (%)": -87.0,
+    "Payback (a\u00f1os)": "No aplica"
+  },
+  {
+    "Escenario": "B (IoT parcial)",
+    "OEE estimado": "78.0%",
+    "Horas de paro (anual)": 120.0,
+    "Coste por paros (USD/a\u00f1o)": 600000.0,
+    "Coste por defectos (USD/a\u00f1o)": 120000.0,
+    "Ahorro total (USD/a\u00f1o)": 720000.0,
+    "Costo total (USD/a\u00f1o)": 400000.0,
+    "Beneficio neto (USD/a\u00f1o)": 320000.0,
+    "ROI (%)": 80.0,
+    "Payback (a\u00f1os)": 3.1
+  },
+  {
+    "Escenario": "C+ (Gemelo Digital Mejorado)",
+    "OEE estimado": "90.0%",
+    "Horas de paro (anual)": 48.0,
+    "Coste por paros (USD/a\u00f1o)": 240000.0,
+    "Coste por defectos (USD/a\u00f1o)": 60000.0,
+    "Ahorro total (USD/a\u00f1o)": 1240000.0,
+    "Costo total (USD/a\u00f1o)": 510000.0,
+    "Beneficio neto (USD/a\u00f1o)": 730000.0,
+    "ROI (%)": 143.1,
+    "Payback (a\u00f1os)": 1.8
+  }
+]
